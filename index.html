@@ -85,22 +85,34 @@ let learned=safeStore.read('ax_learned',[]);
 let saved=safeStore.read('ax_saved',[]);
 if(!Array.isArray(learned))learned=[];
 if(!Array.isArray(saved))saved=[];
+// ساخت کارت‌های واژگان برای تمام درس‌ها از متن جدول کتاب
+function extractLessonTerms(raw){
+ const lines=String(raw||'').split(/\n+/).map(x=>x.trim()).filter(Boolean),out=[],seen=new Set();
+ for(const line of lines){
+  if(!/[A-Za-z]{2}/.test(line)||/^(معنی فارسی|واژه|تلفظ|مخفف|جمله‌سازی|درس\s*\d+)/.test(line))continue;
+  const ms=[...line.matchAll(/[A-Za-z][A-Za-z0-9]*(?:[-'][A-Za-z0-9]+)*(?:[ /,]+[A-Za-z][A-Za-z0-9]*(?:[-'][A-Za-z0-9]+)*)*/g)];
+  if(!ms.length)continue;const m=ms[ms.length-1],en=m[0].trim().replace(/\s+/g,' '),key=en.toLowerCase();
+  if(en.length<2||seen.has(key))continue;seen.add(key);
+  const before=line.slice(0,m.index).trim(),after=line.slice(m.index+m[0].length).trim();
+  const phon=after.replace(/[^\u0600-\u06FF\u064B-\u065F\s]/g,'').trim();
+  const meaning=before.replace(/[A-Z][A-Za-z0-9 /-]*/g,'').replace(/[←—–]/g,'').trim();
+  out.push([en,meaning||'متن ثبت‌شده در کتاب مرجع','—',phon||'برای شنیدن، تلفظ انگلیسی را پخش کن']);
+ }return out;
+}
+const lessonTerms=D.fullLessons.map((d,i)=>i===0?D.terms:extractLessonTerms(d.vocab));
+const lessonOffsets=[];let termCatalog=[];
+lessonTerms.forEach((arr,i)=>{lessonOffsets[i]=termCatalog.length;arr.forEach(t=>termCatalog.push(t));});
+let activeTerms=D.terms,activeOffset=0;
 let currentLesson=0, quizItems=[], qi=0, score=0, chosen=-1, activeQuizOptions=[], activeQuizCorrect='';
 let sequenceIndex=Math.max(0,Math.min(D.terms.length-1,Number(safeStore.read('ax_sequence_index',0))||0));
 function faNum(n){return String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);}
 function view(v){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));$(v).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));$('title').textContent=({home:'داشبورد یادگیری',lessons:'فهرست درس‌ها',vocab:'واژگان تخصصی',sentences:'جمله‌های فنی',quiz:'آزمون',saved:'مرور ذخیره‌ها',mapreading:'نقشه‌خوانی و تحلیل مدار',lessonContent:'محتوای درس'})[v];if(v==='vocab')renderTerms();if(v==='saved')renderSaved();if(v==='sentences')renderSentences();}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>view(b.dataset.view));
 function openLesson(i){
-  currentLesson=i;
-  if(i===0){
-    $('vocabTitle').textContent='درس ۱ · '+D.lessons[0];
-    view('vocab');
-    renderTerms();
-  }else{
-    renderLessonContent(i);
-    view('lessonContent');
-  }
-  window.scrollTo({top:0,behavior:'smooth'});
+  currentLesson=i;activeTerms=lessonTerms[i]||[];activeOffset=lessonOffsets[i]||0;
+  $('vocabTitle').textContent='درس '+faNum(i+1)+' · '+D.lessons[i];
+  sequenceIndex=Math.max(0,Math.min(activeTerms.length-1,Number(safeStore.read('ax_seq_'+i,0))||0));
+  view('vocab');renderTerms();window.scrollTo({top:0,behavior:'smooth'});
 }
 function renderLessonContent(i){
   const d=D.fullLessons[i];
@@ -122,9 +134,9 @@ function renderLessons(){
 }
 function speak(t){if(!('speechSynthesis'in window)){alert('این مرورگر از تلفظ صوتی پشتیبانی نمی‌کند.');return;}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.82;let vs=speechSynthesis.getVoices();u.voice=vs.find(v=>v.lang.toLowerCase().startsWith('en-us'))||vs.find(v=>v.lang.toLowerCase().startsWith('en'))||null;speechSynthesis.speak(u);}
 function termIllustration(){return '';}
-function termCard(t,i){return `<article class="card">${termIllustration(t,i)}<div class="english">${t[0]}</div>${t[2]!=='—'?`<span class="abbr">${t[2]}</span>`:''}<div class="fa">${t[1]}</div><div class="pron">راهنمای تلفظ: ${t[3]}</div><div class="actions"><button type="button" data-action="term-speak" data-index="${i}">🔊 تلفظ انگلیسی</button><button type="button" class="${learned.includes(i)?'good':''}" data-action="term-learn" data-index="${i}">${learned.includes(i)?'✓ یادگرفته شد':'علامت یادگیری'}</button><button type="button" data-action="term-save" data-index="${i}">${saved.includes(i)?'★ ذخیره‌شده':'☆ ذخیره'}</button></div></article>`;}
+function termCard(t,i){const gi=activeOffset+i;return `<article class="card">${termIllustration(t,i)}<div class="english">${t[0]}</div>${t[2]!=='—'?`<span class="abbr">${t[2]}</span>`:''}<div class="fa">${t[1]}</div><div class="pron">راهنمای تلفظ: ${t[3]}</div><div class="actions"><button type="button" data-action="term-speak" data-index="${gi}">🔊 تلفظ انگلیسی</button><button type="button" class="${learned.includes(gi)?'good':''}" data-action="term-learn" data-index="${i}">${learned.includes(i)?'✓ یادگرفته شد':'علامت یادگیری'}</button><button type="button" data-action="term-save" data-index="${i}">${saved.includes(gi)?'★ ذخیره‌شده':'☆ ذخیره'}</button></div></article>`;}
 function renderTerms(){
-  const total=D.terms.length, i=Math.max(0,Math.min(sequenceIndex,total-1)), t=D.terms[i];
+  const total=activeTerms.length, i=Math.max(0,Math.min(sequenceIndex,total-1)), t=activeTerms[i];
   const pct=Math.round(((i+1)/total)*100);
   $('termCount').textContent=faNum(i+1)+' از '+faNum(total)+' کارت';
   $('terms').innerHTML=`<div class="sequence-wrap">
@@ -140,27 +152,27 @@ function renderTerms(){
 }
 function toggleLearn(i){learned=learned.includes(i)?learned.filter(x=>x!==i):[...learned,i];safeStore.write('ax_learned',learned);refresh();renderTerms();renderSaved();}
 function toggleSave(i){saved=saved.includes(i)?saved.filter(x=>x!==i):[...saved,i];safeStore.write('ax_saved',saved);refresh();renderTerms();renderSaved();}
-function renderSaved(){$('savedTerms').innerHTML=saved.length?saved.map(i=>termCard(D.terms[i],i)).join(''):'<p class="muted">هنوز واژه‌ای ذخیره نکرده‌ای.</p>';}
+function renderSaved(){$('savedTerms').innerHTML=saved.length?saved.map(i=>{const t=termCatalog[i];return t?'<article class="card"><div class="english">'+t[0]+'</div><div class="fa">'+t[1]+'</div></article>':''}).join(''):'<p class="muted">هنوز واژه‌ای ذخیره نکرده‌ای.</p>';}
 function renderSentences(){$('sentenceList').innerHTML=D.sentences.map((s,i)=>`<div class="sentence"><div class="english">${s[0]}</div><div>${s[1]}</div><button type="button" style="margin-top:8px" data-action="sentence-speak" data-index="${i}">🔊 شنیدن جمله</button></div>`).join('');}
-function startQuiz(){quizItems=[...D.terms].sort(()=>Math.random()-.5).slice(0,10);qi=0;score=0;showQuestion();}
-function showQuestion(){if(qi>=quizItems.length){$('quizArea').innerHTML=`<h3>آزمون تمام شد</h3><p>نتیجه: <b>${faNum(score)} از ${faNum(quizItems.length)}</b></p><button class="primary" type="button" onclick="startQuiz()">آزمون دوباره</button>`;return;}let t=quizItems[qi],correct=t[1];activeQuizCorrect=correct;activeQuizOptions=[correct,...D.terms.filter(x=>x[1]!==correct).sort(()=>Math.random()-.5).slice(0,3).map(x=>x[1])].sort(()=>Math.random()-.5);$('quizArea').innerHTML=`<div class="muted small">سؤال ${faNum(qi+1)} از ${faNum(quizItems.length)}</div><h3 class="english">${t[0]}</h3>${activeQuizOptions.map((o,j)=>`<button type="button" class="quizopt" data-action="quiz-answer" data-choice="${j}">${o}</button>`).join('')}`;}
+function startQuiz(){quizItems=[...termCatalog].sort(()=>Math.random()-.5).slice(0,10);qi=0;score=0;showQuestion();}
+function showQuestion(){if(qi>=quizItems.length){$('quizArea').innerHTML=`<h3>آزمون تمام شد</h3><p>نتیجه: <b>${faNum(score)} از ${faNum(quizItems.length)}</b></p><button class="primary" type="button" onclick="startQuiz()">آزمون دوباره</button>`;return;}let t=quizItems[qi],correct=t[1];activeQuizCorrect=correct;activeQuizOptions=[correct,...termCatalog.filter(x=>x[1]!==correct).sort(()=>Math.random()-.5).slice(0,3).map(x=>x[1])].sort(()=>Math.random()-.5);$('quizArea').innerHTML=`<div class="muted small">سؤال ${faNum(qi+1)} از ${faNum(quizItems.length)}</div><h3 class="english">${t[0]}</h3>${activeQuizOptions.map((o,j)=>`<button type="button" class="quizopt" data-action="quiz-answer" data-choice="${j}">${o}</button>`).join('')}`;}
 function answer(a,c){if(a===c)score++;qi++;showQuestion();}
-function refresh(){ $('learnedN').textContent=faNum(learned.length);$('savedN').textContent=faNum(saved.length);$('pct').textContent=faNum(Math.round(learned.length/D.terms.length*100))+'٪';$('progress').style.width=(learned.length/D.terms.length*100)+'%';}
+function refresh(){ $('learnedN').textContent=faNum(learned.length);$('savedN').textContent=faNum(saved.length);$('pct').textContent=faNum(Math.round(learned.length/termCatalog.length*100))+'٪';$('progress').style.width=(learned.length/D.terms.length*100)+'%';}
 document.addEventListener('click',function(event){
   const button=event.target.closest('button[data-action]');
   if(!button)return;
   const index=Number(button.dataset.index);
   switch(button.dataset.action){
-    case 'term-speak': speak(D.terms[index][0]); break;
+    case 'term-speak': speak(termCatalog[index]?.[0]||''); break;
     case 'term-learn': toggleLearn(index); break;
     case 'term-save': toggleSave(index); break;
     case 'sequence-prev':
-      if(sequenceIndex>0){sequenceIndex--;safeStore.write('ax_sequence_index',sequenceIndex);renderTerms();}
+      if(sequenceIndex>0){sequenceIndex--;safeStore.write('ax_seq_'+currentLesson,sequenceIndex);renderTerms();}
       break;
     case 'sequence-next':
-      learned=learned.includes(sequenceIndex)?learned:[...learned,sequenceIndex];
+      const gi=activeOffset+sequenceIndex;learned=learned.includes(gi)?learned:[...learned,gi];
       safeStore.write('ax_learned',learned);
-      if(sequenceIndex<D.terms.length-1){sequenceIndex++;safeStore.write('ax_sequence_index',sequenceIndex);refresh();renderTerms();renderSaved();}
+      if(sequenceIndex<activeTerms.length-1){sequenceIndex++;safeStore.write('ax_seq_'+currentLesson,sequenceIndex);refresh();renderTerms();renderSaved();}
       else {$('terms').innerHTML='<div class="card sequence-done"><h2>آفرین! 🎉</h2><p>تمام کارت‌های درس اول را پشت سر گذاشتی.</p><button type="button" class="primary" onclick="sequenceIndex=0;safeStore.write(\'ax_sequence_index\',0);renderTerms()">مرور دوباره از ابتدا</button></div>';refresh();renderSaved();}
       break;
     case 'sentence-speak': speak(D.sentences[index][0]); break;
