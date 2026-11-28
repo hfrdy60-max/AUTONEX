@@ -38,12 +38,22 @@ button{transition:transform .16s ease,background-color .16s ease,border-color .1
 button:active:not(:disabled){transform:scale(.97)}
 button:disabled{opacity:.4;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
-</style></head><body><noscript><div class="noscript">برای کارکرد دکمه‌ها، فایل را با Google Chrome یا مرورگر دیگری که JavaScript آن فعال است باز کن؛ پیش‌نمایش داخلی بعضی برنامه‌های مدیریت فایل اجرای کد را غیرفعال می‌کند.</div></noscript><div class="app">
+
+.real-photo{background:#f1f3f6;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px}
+.real-photo img{width:100%;height:155px;object-fit:contain;display:block}
+.photo-caption{font-size:12px;color:#24334a;text-align:center;font-weight:700;margin-top:4px}
+.photo-credit{font-size:10px;color:#536783;text-decoration:underline;margin-top:2px}
+.photo-pending{min-height:170px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;padding:18px;text-align:center;color:#c4d1e5;background:#172a45}
+.photo-pending-mark{font-size:30px}
+.photo-pending small{font-size:11px;color:#9eb0c9}
+.photo-error{background:#172a45}
+.photo-error:after{content:"تصویر فعلاً بارگذاری نشد";color:#d4e1f4;font-size:12px}
+.wiring-diagram{background:#0d1729;border:1px solid var(--line);border-radius:14px;padding:12px;overflow:auto}.wiring-diagram svg{width:100%;min-width:460px;height:auto;display:block}\n</style></head><body><noscript><div class="noscript">برای کارکرد دکمه‌ها، فایل را با Google Chrome یا مرورگر دیگری که JavaScript آن فعال است باز کن؛ پیش‌نمایش داخلی بعضی برنامه‌های مدیریت فایل اجرای کد را غیرفعال می‌کند.</div></noscript><div class="app">
 <aside><div class="logo">AUTONEX<small>Automotive Technical English</small></div>
 <div class="nav">
 <button class="active" data-view="home">⌂　داشبورد</button><button data-view="lessons">▤　فهرست ۳۷ درس</button>
 <button data-view="vocab">◈　واژگان</button><button data-view="sentences">文　جمله‌های فنی</button>
-<button data-view="quiz">✓　آزمون</button><button data-view="saved">☆　ذخیره‌ها</button>
+<button data-view="quiz">✓　آزمون</button><button data-view="saved">☆　ذخیره‌ها</button><button data-view="mapreading">⌘　نقشه‌خوانی</button>
 </div><div class="asidefoot">نسخه آموزشی مستقل<br>پیشرفت روی همین دستگاه ذخیره می‌شود.</div></aside>
 <main><div class="top"><div><div class="eyebrow">آکادمی زبان تخصصی خودرو</div><h1 id="title">داشبورد یادگیری</h1></div><span class="tag" id="runtimeStatus">در حال آماده‌سازی…</span></div>
 <section id="home">
@@ -56,7 +66,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <section id="vocab" class="hidden"><div class="panel"><div class="row"><strong id="vocabTitle">واژگان درس اول · سنسورها</strong><span class="muted small" id="termCount"></span></div><div class="muted small">کارت‌ها به‌ترتیب نمایش داده می‌شوند. برای باز شدن کارت بعدی، ابتدا دکمه «خواندم، برو به کارت بعدی» را بزن. می‌توانی به کارت قبلی برگردی.</div></div><div class="grid" id="terms"></div></section>
 <section id="sentences" class="hidden"><div class="panel"><strong>جمله‌سازی · درس اول</strong><p class="muted small">جمله‌ها و ترجمه‌ها مطابق صفحات ۴ و ۵ کتاب منبع هستند.</p><div id="sentenceList"></div></div></section>
 <section id="quiz" class="hidden"><div class="panel"><div class="row"><strong>آزمون واژگان · درس اول</strong><span class="muted small">۱۰ سؤال تصادفی</span></div><div id="quizArea"><p class="muted">برای شروع آزمون دکمه زیر را بزن.</p><button class="primary" onclick="startQuiz()">شروع آزمون</button></div></div></section>
-<section id="saved" class="hidden"><div class="panel"><strong>واژه‌های ذخیره‌شده</strong><p class="muted small">واژه‌هایی که برای مرور بعدی نشان کرده‌ای.</p></div><div class="grid" id="savedTerms"></div></section>
+<section id="mapreading" class="hidden"><div class="panel"><div class="row"><strong>نقشه‌خوانی و تحلیل مدار</strong><span class="tag">بخش شماتیک فنی</span></div><p class="muted small">در این بخش، شماتیک مدار و مسیر سیم‌کشی را می‌خوانیم؛ عکس واقعی قطعات فقط در کارت‌های واژگان نمایش داده می‌شود.</p><h3>نمونه آموزشی: سنسور سه‌سیمه</h3><p class="muted small">این دیاگرام یک الگوی عمومی آموزشی است؛ پایه‌بندی واقعی باید از نقشه همان خودرو و شماره پایه ECU تأیید شود.</p><div class="wiring-diagram"><svg viewBox="0 0 720 300" role="img" aria-label="شماتیک عمومی سنسور سه سیمه متصل به ECU"><rect x="24" y="35" width="190" height="220" rx="14" fill="#203755" stroke="#75aaff" stroke-width="2"/><text x="119" y="65" fill="#fff" text-anchor="middle" font-size="20">ECU</text><rect x="500" y="82" width="190" height="135" rx="14" fill="#203755" stroke="#63dfb5" stroke-width="2"/><text x="595" y="115" fill="#fff" text-anchor="middle" font-size="18">Sensor</text><text x="595" y="145" fill="#9fe8d2" text-anchor="middle" font-size="13">5V / Signal / Ground</text><path d="M214 100 H500" stroke="#f3c878" stroke-width="5" fill="none"/><path d="M214 150 H500" stroke="#75aaff" stroke-width="5" fill="none"/><path d="M214 200 H500" stroke="#63dfb5" stroke-width="5" fill="none"/><text x="350" y="88" fill="#f3c878" text-anchor="middle" font-size="15">مرجع ۵ ولت</text><text x="350" y="138" fill="#9fc4ff" text-anchor="middle" font-size="15">سیگنال خروجی</text><text x="350" y="188" fill="#9fe8d2" text-anchor="middle" font-size="15">زمین سنسور</text><text x="119" y="235" fill="#b9c9df" text-anchor="middle" font-size="12">پایه‌ها طبق نقشه خودرو</text></svg></div><p class="muted small">رنگ خطوط فقط برای تفکیک آموزشی است و الزاماً رنگ واقعی سیم‌کشی خودرو نیست.</p></div></section>\n<section id="saved" class="hidden"><div class="panel"><strong>واژه‌های ذخیره‌شده</strong><p class="muted small">واژه‌هایی که برای مرور بعدی نشان کرده‌ای.</p></div><div class="grid" id="savedTerms"></div></section>
 <footer>محتوای کتاب و محتوای تکمیلی از یکدیگر جدا نگه داشته می‌شوند. پیشرفت در حافظه مرورگر همین دستگاه ذخیره می‌شود.</footer>
 </main></div>
 <script>
@@ -96,35 +106,41 @@ function renderLessons(){
   });
 }
 function speak(t){if(!('speechSynthesis'in window)){alert('این مرورگر از تلفظ صوتی پشتیبانی نمی‌کند.');return;}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.82;let vs=speechSynthesis.getVoices();u.voice=vs.find(v=>v.lang.toLowerCase().startsWith('en-us'))||vs.find(v=>v.lang.toLowerCase().startsWith('en'))||null;speechSynthesis.speak(u);}
+const PHOTO={
+  hall:"https://pe-ltd.com/images/hall_effect_cran_4e8a4277c9055.png?crc=278816849",
+  vr:"https://pe-ltd.com/images/vr_sensor_4e8a41ed6aeea.png?crc=203080411",
+  map:"https://pe-ltd.com/images/1_bar_map_sensor_4e892799b64c9.png?crc=3905731129",
+  ect:"https://pe-ltd.com/images/engine_coolant_t_4e8a43df26cd1.png?crc=453203530",
+  iat:"https://pe-ltd.com/images/intake_air_tempe_4e8a43750e48d.png?crc=91410338",
+  tps:"https://pe-ltd.com/images/50060001.png?crc=383110089",
+  o2:"https://pe-ltd.com/images/50070003%20wide%20band%20sensor.png?crc=4036539091",
+  pressure:"https://pe-ltd.com/images/50080001%20pressure%20sensor.png?crc=3930952418",
+  maf:"https://upload.wikimedia.org/wikipedia/commons/4/4e/MAF_sensor_bosch.jpg"
+};
+const PHOTO_SOURCE={
+  pe:"https://pe-ltd.com/phone/sensors.html",
+  commons:"https://commons.wikimedia.org/wiki/File:MAF_sensor_bosch.jpg"
+};
+function getPhoto(t){
+  const n=t[0].toLowerCase();
+  if(n.includes("oxygen")||n.includes("lambda")||n.includes("wideband"))return ["o2","عکس واقعی سنسور اکسیژن","pe"];
+  if(n.includes("map")||n.includes("manifold absolute")||n.includes("absolute manifold"))return ["map","عکس واقعی سنسور MAP","pe"];
+  if(n.includes("coolant temperature")||n.includes("engine coolant"))return ["ect","عکس واقعی سنسور دمای آب","pe"];
+  if(n.includes("intake air temperature"))return ["iat","عکس واقعی سنسور دمای هوای ورودی","pe"];
+  if(n.includes("throttle position"))return ["tps","عکس واقعی سنسور دریچه گاز","pe"];
+  if(n.includes("mass air flow")||n.includes("air flow sensor")||n.includes("air mass flow")||n.includes("hot-film"))return ["maf","عکس واقعی سنسور جریان جرمی هوا","commons"];
+  if(n.includes("pressure")||n.includes("rail"))return ["pressure","عکس واقعی حسگر فشار","pe"];
+  if(n.includes("wheel speed")||n.includes("vehicle speed")||n.includes("crankshaft")||n.includes("camshaft")||n.includes("position sensor")||n.includes("speed sensor"))return ["hall","عکس واقعی حسگر موقعیت/سرعت","pe"];
+  return null;
+}
 function termIllustration(t,i){
-  const label=(t[2]&&t[2]!=='—')?t[2]:t[0].split(' ').map(w=>w[0]).join('').slice(0,4).toUpperCase();
-  const name=t[0].toLowerCase();
-  let shape='sensor';
-  if(name.includes('oxygen')||name.includes('lambda'))shape='oxygen';
-  else if(name.includes('wheel')||name.includes('speed'))shape='speed';
-  else if(name.includes('temperature')||name.includes('coolant'))shape='temperature';
-  else if(name.includes('pressure')||name.includes('map')||name.includes('rail'))shape='pressure';
-  else if(name.includes('air flow')||name.includes('mass air'))shape='air';
-  else if(name.includes('rain')||name.includes('light')||name.includes('photodiode')||name.includes('infrared'))shape='optical';
-  else if(name.includes('ultrasonic'))shape='ultrasonic';
-  else if(name.includes('accelerometer')||name.includes('g-sensor')||name.includes('crash'))shape='motion';
-  else if(name.includes('oil level')||name.includes('height'))shape='level';
-  else if(name.includes('steering'))shape='angle';
-  const art={
-    sensor:`<rect x="105" y="54" width="110" height="90" rx="18"/><path d="M132 54V35h56v19M160 144v25m-22 0h44"/>`,
-    oxygen:`<path d="M125 44h70l-8 70h-54z"/><path d="M145 114v34h30v-34M145 148l-10 22m40-22 10 22"/><path d="M145 65h30m-30 15h30"/>`,
-    speed:`<circle cx="160" cy="95" r="45"/><circle cx="160" cy="95" r="18"/><path d="M160 50V32m-45 63H95m110 0h20M160 140v22"/>`,
-    temperature:`<rect x="145" y="38" width="30" height="95" rx="15"/><circle cx="160" cy="145" r="24"/><path d="M160 70v65"/>`,
-    pressure:`<rect x="116" y="58" width="88" height="80" rx="13"/><path d="M160 58V35m-25 0h50M138 95h44m-22-22v44"/>`,
-    air:`<path d="M105 65h110v70H105z"/><path d="M78 82h35m-12-12 12 12-12 12m104-12h35m-12-12 12 12-12 12"/><path d="M140 80v40m20-40v40m20-40v40"/>`,
-    optical:`<rect x="110" y="60" width="100" height="70" rx="14"/><circle cx="145" cy="95" r="13"/><circle cx="180" cy="95" r="13"/><path d="M145 60V42m35 18V42M95 95h15m100 0h15"/>`,
-    ultrasonic:`<path d="M130 60h60v70h-60z"/><path d="M125 75q-35 20 0 40m70-40q35 20 0 40M110 60q-60 35 0 70m100-70q60 35 0 70"/>`,
-    motion:`<rect x="112" y="57" width="96" height="76" rx="12"/><path d="M160 75v40m-20-20h40m-34-15 28 30m0-30-28 30"/>`,
-    level:`<rect x="115" y="55" width="90" height="90" rx="12"/><path d="M125 110q35-20 70 0v25h-70z"/><path d="M160 55V35m-20 0h40"/>`,
-    angle:`<circle cx="160" cy="100" r="43"/><path d="M160 100l35-27M160 57v-20M117 100H95m108 0h22"/><circle cx="160" cy="100" r="8"/>`
-  };
-  const drawing=art[shape]||art.sensor;
-  return `<div class="term-visual" role="img" aria-label="تصویر شماتیک ${t[0]}"><svg viewBox="0 0 320 190" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#315b8b"/><stop offset="1" stop-color="#172a45"/></linearGradient></defs><rect x="8" y="8" width="304" height="174" rx="18" fill="url(#g${i})" stroke="#5278a4" stroke-width="2"/><g fill="none" stroke="#d7e9ff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${drawing}</g><text x="160" y="166" fill="#9fe8d2" font-size="17" font-weight="700" text-anchor="middle">${label.replace(/&/g,'&amp;')}</text></svg></div>`;
+  const p=getPhoto(t);
+  if(!p)return '<div class="term-visual photo-pending"><div class="photo-pending-mark">📷</div><b>عکس واقعی این قطعه در حال تکمیل است</b><small>برای جلوگیری از نمایش تصویر اشتباه، شماتیک قبلی جایگزین عکس نشده است.</small></div>';
+  const [key,caption,source]=p;
+  const src=PHOTO[key];
+  const credit=source==="commons"?"Wikimedia Commons · CC BY 2.0":"Performance Electronics";
+  const href=source==="commons"?PHOTO_SOURCE.commons:PHOTO_SOURCE.pe;
+  return '<div class="term-visual real-photo"><img src="'+src+'" alt="'+caption+'" loading="lazy" onerror="this.closest(\'.term-visual\').classList.add(\'photo-error\');this.remove()"><div class="photo-caption">'+caption+'</div><a class="photo-credit" href="'+href+'" target="_blank" rel="noopener">'+credit+'</a></div>';
 }
 function termCard(t,i){return `<article class="card">${termIllustration(t,i)}<div class="english">${t[0]}</div>${t[2]!=='—'?`<span class="abbr">${t[2]}</span>`:''}<div class="fa">${t[1]}</div><div class="pron">راهنمای تلفظ: ${t[3]}</div><div class="actions"><button type="button" data-action="term-speak" data-index="${i}">🔊 تلفظ انگلیسی</button><button type="button" class="${learned.includes(i)?'good':''}" data-action="term-learn" data-index="${i}">${learned.includes(i)?'✓ یادگرفته شد':'علامت یادگیری'}</button><button type="button" data-action="term-save" data-index="${i}">${saved.includes(i)?'★ ذخیره‌شده':'☆ ذخیره'}</button></div></article>`;}
 function renderTerms(){
