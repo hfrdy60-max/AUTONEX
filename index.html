@@ -99,7 +99,7 @@ function extractLessonTerms(raw){
   out.push([en,meaning||'متن ثبت‌شده در کتاب مرجع','—',phon||'برای شنیدن، تلفظ انگلیسی را پخش کن']);
  }return out;
 }
-const lessonTerms=D.fullLessons.map((d,i)=>i===0?D.terms:extractLessonTerms(d.vocab));
+const lessonTerms=D.fullLessons.map((d,i)=>i===0?D.terms:extractLessonTerms(d.vocab).length?extractLessonTerms(d.vocab):extractLessonTerms(d.sentences));
 const lessonOffsets=[];let termCatalog=[];
 lessonTerms.forEach((arr,i)=>{lessonOffsets[i]=termCatalog.length;arr.forEach(t=>termCatalog.push(t));});
 let activeTerms=D.terms,activeOffset=0;
@@ -157,7 +157,7 @@ function renderSentences(){$('sentenceList').innerHTML=D.sentences.map((s,i)=>`<
 function startQuiz(){quizItems=[...termCatalog].sort(()=>Math.random()-.5).slice(0,10);qi=0;score=0;showQuestion();}
 function showQuestion(){if(qi>=quizItems.length){$('quizArea').innerHTML=`<h3>آزمون تمام شد</h3><p>نتیجه: <b>${faNum(score)} از ${faNum(quizItems.length)}</b></p><button class="primary" type="button" onclick="startQuiz()">آزمون دوباره</button>`;return;}let t=quizItems[qi],correct=t[1];activeQuizCorrect=correct;activeQuizOptions=[correct,...termCatalog.filter(x=>x[1]!==correct).sort(()=>Math.random()-.5).slice(0,3).map(x=>x[1])].sort(()=>Math.random()-.5);$('quizArea').innerHTML=`<div class="muted small">سؤال ${faNum(qi+1)} از ${faNum(quizItems.length)}</div><h3 class="english">${t[0]}</h3>${activeQuizOptions.map((o,j)=>`<button type="button" class="quizopt" data-action="quiz-answer" data-choice="${j}">${o}</button>`).join('')}`;}
 function answer(a,c){if(a===c)score++;qi++;showQuestion();}
-function refresh(){ $('learnedN').textContent=faNum(learned.length);$('savedN').textContent=faNum(saved.length);$('pct').textContent=faNum(Math.round(learned.length/termCatalog.length*100))+'٪';$('progress').style.width=(learned.length/D.terms.length*100)+'%';}
+function refresh(){ $('learnedN').textContent=faNum(learned.length);$('savedN').textContent=faNum(saved.length);$('pct').textContent=faNum(Math.round(learned.length/termCatalog.length*100))+'٪';$('progress').style.width=(learned.length/termCatalog.length*100)+'%';}
 document.addEventListener('click',function(event){
   const button=event.target.closest('button[data-action]');
   if(!button)return;
