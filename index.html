@@ -85,7 +85,7 @@ if(!Array.isArray(saved))saved=[];
 let currentLesson=0, quizItems=[], qi=0, score=0, chosen=-1, activeQuizOptions=[], activeQuizCorrect='';
 let sequenceIndex=Math.max(0,Math.min(D.terms.length-1,Number(safeStore.read('ax_sequence_index',0))||0));
 function faNum(n){return String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);}
-function view(v){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));$(v).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));$('title').textContent=({home:'داشبورد یادگیری',lessons:'فهرست درس‌ها',vocab:'واژگان تخصصی',sentences:'جمله‌های فنی',quiz:'آزمون',saved:'مرور ذخیره‌ها'})[v];if(v==='vocab')renderTerms();if(v==='saved')renderSaved();if(v==='sentences')renderSentences();}
+function view(v){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));$(v).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));$('title').textContent=({home:'داشبورد یادگیری',lessons:'فهرست درس‌ها',vocab:'واژگان تخصصی',sentences:'جمله‌های فنی',quiz:'آزمون',saved:'مرور ذخیره‌ها',mapreading:'نقشه‌خوانی و تحلیل مدار'})[v];if(v==='vocab')renderTerms();if(v==='saved')renderSaved();if(v==='sentences')renderSentences();}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>view(b.dataset.view));
 function openLesson(i){
   currentLesson=i;
