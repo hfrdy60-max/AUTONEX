@@ -85,21 +85,164 @@ let learned=safeStore.read('ax_learned',[]);
 let saved=safeStore.read('ax_saved',[]);
 if(!Array.isArray(learned))learned=[];
 if(!Array.isArray(saved))saved=[];
-// ساخت کارت‌های واژگان برای تمام درس‌ها از متن جدول کتاب
+// استخراج محافظه‌کارانه‌تر کارت‌ها از جدول‌های کتاب؛ ردیف‌های چندخطی به هم متصل می‌شوند.
 function extractLessonTerms(raw){
- const lines=String(raw||'').split(/\n+/).map(x=>x.trim()).filter(Boolean),out=[],seen=new Set();
- for(const line of lines){
-  if(!/[A-Za-z]{2}/.test(line)||/^(معنی فارسی|واژه|تلفظ|مخفف|جمله‌سازی|درس\s*\d+)/.test(line))continue;
+ const lines=String(raw||'').split(/\n+/).map(x=>x.trim()).filter(Boolean),out=[];
+ const cleanFa=s=>String(s||'').replace(/[←—–()]/g,' ').replace(/[ًٌٍَُِّْٰ]/g,'').replace(/\s+/g,' ').trim();
+ const incomplete=new Set(['advanced','autonomous','emergency','forward','lane','adaptive','traffic','driver','battery','airbag','curtain','knee','supplemental','restraint','power','electric','fuel','hybrid','plug-in','high-voltage','motor','wheel','speed','crankshaft','camshaft','intake','air','manifold','absolute','oxygen','heated','upstream','downstream','engine','coolant','temperature','steering','brake','rear','headlamp','automatic','anti','blind','spot','child','presence','occupant','classification','dynamic','design','operational','minimal','risk','take-over','automated','society','automotive','management','control','passenger','forward collision','lane departure','adaptive cruise','battery management']);
+ const continuation=new Set(['unit','system','systems','warning','braking','assist','assistance','detection','sensor','vehicle','engine','module','control','charging','converter','battery','electric','fuel','injection','management','pressure','temperature','position','signal','circuit','data','monitoring','recognition','alert','camera','light','motor','pump','valve','actuator','relay','switch','sensing','driver','brake','speed','wheel','airbag','restraint','leveling','steering','column','window','glass','seat','mirror','door','lock','power','supply','flow','rate','pattern','charging','charger','transmission','automobile','engineers','association','institute','petroleum','warning','keeping','request','manoeuvre','domain','task','plug','cell','pack','generator','point','flow','rate','sensor']);
+ const parse=line=>{
   const ms=[...line.matchAll(/[A-Za-z][A-Za-z0-9]*(?:[-'][A-Za-z0-9]+)*(?:[ /,]+[A-Za-z][A-Za-z0-9]*(?:[-'][A-Za-z0-9]+)*)*/g)];
-  if(!ms.length)continue;const m=ms[ms.length-1],en=m[0].trim().replace(/\s+/g,' '),key=en.toLowerCase();
-  if(en.length<2||seen.has(key))continue;seen.add(key);
+  if(!ms.length)return null;
+  const m=ms[ms.length-1],en=m[0].trim().replace(/\s+/g,' ');
   const before=line.slice(0,m.index).trim(),after=line.slice(m.index+m[0].length).trim();
-  const phon=after.replace(/[^\u0600-\u06FF\u064B-\u065F\s]/g,'').trim();
-  const meaning=before.replace(/[A-Z][A-Za-z0-9 /-]*/g,'').replace(/[←—–]/g,'').trim();
-  out.push([en,meaning||'متن ثبت‌شده در کتاب مرجع','—',phon||'برای شنیدن، تلفظ انگلیسی را پخش کن']);
- }return out;
+  const meaning=cleanFa(before.replace(/[A-Z][A-Za-z0-9 /.-]*/g,''));
+  const phon=cleanFa(after);
+  const am=before.match(/\b([A-Z][A-Z0-9]*(?:\s*\/\s*[A-Z0-9]+)*)\s*←/);
+  const abbr=am?am[1].replace(/\s+/g,' '):'—';
+  return {en,meaning,phon,abbr};
+ };
+ for(const line of lines){
+  if(/^(معنی فارسی|واژه|تلفظ|مخفف|جمله‌سازی|درس\s*\d+)/.test(line)||!/[A-Za-z]{2}/.test(line))continue;
+  const r=parse(line);if(!r)continue;
+  const prev=out[out.length-1],last=prev?prev[0].split(/\s+/).pop().toLowerCase():'';
+  const first=r.en.split(/\s+/)[0].toLowerCase(),oneWord=!/\s/.test(r.en);
+  const continuationRow=prev&&(incomplete.has(last)||continuation.has(first)&&incomplete.has(last));
+  if(continuationRow&&(oneWord||continuation.has(first))){
+   prev[0]=(prev[0]+' '+r.en).replace(/\s+/g,' ').trim();
+   if(r.meaning)prev[1]=cleanFa(prev[1]+' '+r.meaning);
+   if(r.phon)prev[3]=r.phon;
+   if(r.abbr!=='—')prev[2]=r.abbr;
+   continue;
+  }
+  if(!r.meaning||r.meaning.replace(/[^\u0600-\u06FF]/g,'').length<2)continue;
+  if(/^[()\s]+$/.test(r.meaning))continue;
+  const key=r.en.toLowerCase();
+  if(out.some(t=>t[0].toLowerCase()===key))continue;
+  out.push([r.en,r.meaning,r.abbr,r.phon||'برای شنیدن، تلفظ انگلیسی را پخش کن']);
+ }
+ return out;
 }
-const lessonTerms=D.fullLessons.map((d,i)=>i===0?D.terms:extractLessonTerms(d.vocab).length?extractLessonTerms(d.vocab):extractLessonTerms(d.sentences));
+const supplementalByLesson={
+ 5:[
+  ['Soft-close Door','درب با مکانیزم بسته‌شدن آرام','—','سافت کلوز دور'],
+  ['Haptic Feedback','بازخورد لمسی یا لرزشی','—','هپتیک فیدبک'],
+  ['Occupant Detection','تشخیص حضور سرنشین','—','آکیوپنت دیتکشن']
+ ],
+ 6:[
+  ['Open Circuit','مدار باز؛ مسیر الکتریکی قطع‌شده','—','اوپن سرکیت'],
+  ['Short Circuit','اتصال کوتاه','—','شورت سرکیت'],
+  ['Short to Ground','اتصال کوتاه به بدنه','—','شورت تو گراند'],
+  ['Short to Power','اتصال کوتاه به مثبت تغذیه','—','شورت تو پاور'],
+  ['Continuity Test','آزمون پیوستگی مدار','—','کانتینیوتی تست'],
+  ['Resistance','مقاومت الکتریکی','—','ریزستنس'],
+  ['Current Draw','میزان جریان مصرفی','—','کارنت دراو'],
+  ['Parasitic Draw','جریان‌کشی انگلی در حالت خاموش','—','پَرَسیتیک دراو'],
+  ['Connector Pinout','نقشه پایه‌های کانکتور','—','کانکتور پین‌اوت'],
+  ['Splice','محل انشعاب سیم‌کشی','—','اسپلایس']
+ ],
+ 7:[
+  ['Solenoid','شیر برقی یا بوبین عملگر','—','سلنوید'],
+  ['Duty Cycle','درصد زمان روشن‌بودن پالس','—','دیوتی سایکل'],
+  ['Pulse Width','پهنای پالس فرمان','—','پالس ویدث'],
+  ['Position Feedback','بازخورد موقعیت عملگر','—','پوزیشن فیدبک']
+ ],
+ 8:[
+  ['Engine Control Module','ماژول کنترل موتور','ECM','انجین کنترل ماژول'],
+  ['Transmission Control Module','ماژول کنترل گیربکس','TCM','ترنسمیشن کنترل ماژول'],
+  ['Body Control Module','ماژول کنترل بدنه','BCM','بادی کنترل ماژول'],
+  ['Gateway Module','ماژول دروازه ارتباطی شبکه','—','گیت‌وی ماژول'],
+  ['CAN Bus','شبکه گذرگاه CAN','CAN','کن بس'],
+  ['LIN Bus','شبکه LIN','LIN','لین بس'],
+  ['Termination Resistor','مقاومت انتهایی شبکه','—','ترمینیشن رزیستور']
+ ],
+ 9:[
+  ['On-Board Diagnostics','سامانه عیب‌یابی درون‌خودرویی','OBD','آن‌بورد دایگناستیکس'],
+  ['OBD-II','نسل دوم سامانه عیب‌یابی درون‌خودرویی','OBD-II','او بی دی تو'],
+  ['Data Link Connector','کانکتور اتصال دستگاه عیب‌یاب','DLC','دیتا لینک کانکتور'],
+  ['Diagnostic Trouble Code','کد عیب‌یابی','DTC','دایگناستیک ترابل کد'],
+  ['Parameter ID','شناسه پارامتر داده زنده','PID','پارامتر آی‌دی'],
+  ['Freeze Frame Data','داده‌های ثبت‌شده هنگام وقوع خطا','—','فریز فریم دیتا'],
+  ['Live Data','داده زنده','—','لایو دیتا'],
+  ['Readiness Monitor','پایشگر آمادگی آزمون آلایندگی','—','ردینس مانیتور'],
+  ['Bidirectional Control','کنترل دوطرفه با دستگاه دیاگ','—','بای‌دایرکشنال کنترل'],
+  ['Actuator Test','آزمون عملکرد عملگر با دستگاه دیاگ','—','اکچویتور تست']
+ ],
+ 11:[
+  ['Short-Term Fuel Trim','اصلاح کوتاه‌مدت سوخت','STFT','شورت ترم فیول تریم'],
+  ['Long-Term Fuel Trim','اصلاح بلندمدت سوخت','LTFT','لانگ ترم فیول تریم'],
+  ['Misfire','احتراق ناقص یا بدسوزی سیلندر','—','میس‌فایر'],
+  ['Injector Pulse Width','مدت‌زمان بازماندن انژکتور در هر پالس','—','اینجکتور پالس ویدث'],
+  ['Fuel Pressure Regulator','رگلاتور فشار سوخت','—','فیول پرشر رگولاتور']
+ ],
+ 12:[
+  ['Ignition Coil','کویل جرقه‌زنی','—','ایگنیشن کویل'],
+  ['Ignition Dwell Time','مدت شارژ اولیه کویل','—','ایگنیشن دوئل تایم'],
+  ['Crankshaft Trigger Wheel','چرخ دندانه‌دار مرجع میل‌لنگ','—','کرنک‌شفت تریگر ویل'],
+  ['Cylinder Misfire','احتراق ناقص سیلندر','—','سیلندر میس‌فایر']
+ ],
+ 25:[
+  ['Pending DTC','کد عیب در انتظار تأیید','—','پندینگ دی تی سی'],
+  ['Permanent DTC','کد عیب دائمی','—','پرمننت دی تی سی'],
+  ['Freeze Frame','فریم داده لحظه ثبت عیب','—','فریز فریم'],
+  ['Service Reset','بازنشانی سرویس','—','سرویس ریست'],
+  ['Coding','کدنویسی و پیکربندی ماژول','—','کودینگ'],
+  ['Adaptation','تطبیق و یادگیری مجدد مقادیر','—','اَدپتیشن'],
+  ['Calibration','کالیبراسیون','—','کالیبریشن'],
+  ['ECU Flashing','برنامه‌ریزی مجدد نرم‌افزار ECU','—','ای سی یو فلشینگ']
+ ],
+ 22:[
+  ['High-Voltage Interlock Loop','مدار اینترلاک ایمنی ولتاژ بالا','HVIL','های ولتیج اینترلاک لوپ'],
+  ['High-Voltage Contactor','کنتاکتور ولتاژ بالا','—','های ولتیج کانتکتور'],
+  ['Precharge Circuit','مدار پیش‌شارژ خازن‌های اینورتر','—','پری‌چارج سرکیت'],
+  ['Isolation Resistance','مقاومت عایقی مدار ولتاژ بالا','—','آیسولیشن رزیستنس'],
+  ['Regenerative Braking','ترمز احیاکننده','—','ریجنراتیو بریکینگ'],
+  ['Battery Management System','سامانه مدیریت باتری','BMS','بَتری منیجمنت سیستم'],
+  ['State of Charge','درصد شارژ باتری','SOC','استیت آو چارج'],
+  ['State of Health','شاخص سلامت باتری','SOH','استیت آو هلث']
+ ],
+ 23:[
+  ['Cell Balancing','هم‌ترازسازی ولتاژ سلول‌های باتری','—','سل بالنسینگ'],
+  ['Thermal Runaway','فرار حرارتی باتری','—','ترمال ران‌اوی'],
+  ['Battery Cooling','خنک‌کاری باتری','—','بَتری کولینگ'],
+  ['DC Fast Charging','شارژ سریع جریان مستقیم','—','دی‌سی فست چارجینگ'],
+  ['Charging Port','درگاه شارژ خودرو','—','چارجینگ پورت']
+ ],
+ 24:[
+  ['Paint Thickness Gauge','ضخامت‌سنج رنگ بدنه','—','پینت تیکنس گیج'],
+  ['Panel Gap','فاصله و درز بین پنل‌های بدنه','—','پنل گپ'],
+  ['Windshield','شیشه جلو','—','ویندشیلد'],
+  ['Seam Sealer','درزگیر بدنه','—','سیم سیلر']
+ ],
+ 26:[
+  ['No Start','روشن‌نشدن موتور','—','نو استارت'],
+  ['Hard Starting','بد روشن‌شدن موتور','—','هارد استارتینگ'],
+  ['Rough Idle','کارکرد نامنظم موتور در دور آرام','—','راف آیدل'],
+  ['Hesitation','مکث یا تأخیر در شتاب‌گیری','—','هزیتیشن'],
+  ['Stalling','خاموش‌شدن ناگهانی موتور','—','استالینگ'],
+  ['Overheating','بیش‌ازحد داغ‌شدن موتور','—','اوورهیتینگ']
+ ],
+ 27:[
+  ['Malfunction Indicator Lamp','چراغ نشانگر خرابی موتور','MIL','ملفانکشن ایندیکیتور لمپ'],
+  ['Check Engine Light','چراغ چک موتور','CEL','چک انجین لایت'],
+  ['Low Oil Pressure Warning','هشدار فشار پایین روغن','—','لو اویل پرشر وارنینگ'],
+  ['Charging System Warning','هشدار سامانه شارژ','—','چارجینگ سیستم وارنینگ']
+ ],
+ 31:[
+  ['Digital Multimeter','مولتی‌متر دیجیتال','DMM','دیجیتال مالتی‌متر'],
+  ['Oscilloscope','اسیلوسکوپ','—','اسیلوسکوپ'],
+  ['Test Light','چراغ تست','—','تست لایت'],
+  ['Back Probe','پراب‌زنی از پشت سوکت','—','بک پروب'],
+  ['Current Clamp','کلمپ آمپرمتر','—','کارنت کلمپ']
+ ]
+};
+const lessonTerms=D.fullLessons.map((d,i)=>{
+ const base=i===0?D.terms:extractLessonTerms(d.vocab).length?extractLessonTerms(d.vocab):extractLessonTerms(d.sentences);
+ const extras=supplementalByLesson[i+1]||[];
+ const seen=new Set(base.map(t=>t[0].toLowerCase()));
+ extras.forEach(t=>{if(!seen.has(t[0].toLowerCase())){base.push(t);seen.add(t[0].toLowerCase());}});
+ return base;
+});
 const lessonOffsets=[];let termCatalog=[];
 lessonTerms.forEach((arr,i)=>{lessonOffsets[i]=termCatalog.length;arr.forEach(t=>termCatalog.push(t));});
 let activeTerms=D.terms,activeOffset=0;
@@ -134,7 +277,7 @@ function renderLessons(){
 }
 function speak(t){if(!('speechSynthesis'in window)){alert('این مرورگر از تلفظ صوتی پشتیبانی نمی‌کند.');return;}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.82;let vs=speechSynthesis.getVoices();u.voice=vs.find(v=>v.lang.toLowerCase().startsWith('en-us'))||vs.find(v=>v.lang.toLowerCase().startsWith('en'))||null;speechSynthesis.speak(u);}
 function termIllustration(){return '';}
-function termCard(t,i){const gi=activeOffset+i;return `<article class="card">${termIllustration(t,i)}<div class="english">${t[0]}</div>${t[2]!=='—'?`<span class="abbr">${t[2]}</span>`:''}<div class="fa">${t[1]}</div><div class="pron">راهنمای تلفظ: ${t[3]}</div><div class="actions"><button type="button" data-action="term-speak" data-index="${gi}">🔊 تلفظ انگلیسی</button><button type="button" class="${learned.includes(gi)?'good':''}" data-action="term-learn" data-index="${i}">${learned.includes(i)?'✓ یادگرفته شد':'علامت یادگیری'}</button><button type="button" data-action="term-save" data-index="${i}">${saved.includes(gi)?'★ ذخیره‌شده':'☆ ذخیره'}</button></div></article>`;}
+function termCard(t,i){const gi=activeOffset+i;return `<article class="card">${termIllustration(t,i)}<div class="english">${t[0]}</div>${t[2]!=='—'?`<span class="abbr">${t[2]}</span>`:''}<div class="fa">${t[1]}</div><div class="pron">راهنمای تلفظ: ${t[3]}</div><div class="actions"><button type="button" data-action="term-speak" data-index="${gi}">🔊 تلفظ انگلیسی</button><button type="button" class="${learned.includes(gi)?'good':''}" data-action="term-learn" data-index="${gi}">${learned.includes(gi)?'✓ یادگرفته شد':'علامت یادگیری'}</button><button type="button" data-action="term-save" data-index="${gi}">${saved.includes(gi)?'★ ذخیره‌شده':'☆ ذخیره'}</button></div></article>`;}
 function renderTerms(){
   const total=activeTerms.length, i=Math.max(0,Math.min(sequenceIndex,total-1)), t=activeTerms[i];
   const pct=Math.round(((i+1)/total)*100);
@@ -173,7 +316,7 @@ document.addEventListener('click',function(event){
       const gi=activeOffset+sequenceIndex;learned=learned.includes(gi)?learned:[...learned,gi];
       safeStore.write('ax_learned',learned);
       if(sequenceIndex<activeTerms.length-1){sequenceIndex++;safeStore.write('ax_seq_'+currentLesson,sequenceIndex);refresh();renderTerms();renderSaved();}
-      else {$('terms').innerHTML='<div class="card sequence-done"><h2>آفرین! 🎉</h2><p>تمام کارت‌های درس اول را پشت سر گذاشتی.</p><button type="button" class="primary" onclick="sequenceIndex=0;safeStore.write(\'ax_sequence_index\',0);renderTerms()">مرور دوباره از ابتدا</button></div>';refresh();renderSaved();}
+      else {$('terms').innerHTML='<div class="card sequence-done"><h2>آفرین! 🎉</h2><p>تمام کارت‌های درس «'+D.lessons[currentLesson]+'» را پشت سر گذاشتی.</p><button type="button" class="primary" onclick="sequenceIndex=0;safeStore.write(\'ax_sequence_index\',0);renderTerms()">مرور دوباره از ابتدا</button></div>';refresh();renderSaved();}
       break;
     case 'sentence-speak': speak(D.sentences[index][0]); break;
     case 'quiz-answer': answer(activeQuizOptions[Number(button.dataset.choice)],activeQuizCorrect); break;
