@@ -25,6 +25,19 @@ main{min-width:0}.top{display:flex;justify-content:space-between;align-items:cen
 .tag{font-size:11px;color:var(--gold);border:1px solid #705c35;padding:3px 8px;border-radius:20px}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:22px}.noscript{margin:12px;padding:14px;border:1px solid #956b36;background:#3d2e1b;color:#ffe0a6;border-radius:12px}
 @media(max-width:780px){.app{display:block;padding:10px}aside{height:auto;position:relative;padding:12px}.nav{display:flex;overflow:auto;margin-top:10px}.nav button{white-space:nowrap;padding:8px 10px}.asidefoot{display:none}main{margin-top:15px}.hero{padding:17px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:19px}}
+
+/* Subtle card motion */
+@keyframes cardEnter{from{opacity:0;transform:translateX(-18px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes cardLift{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.sequence-card{animation:cardEnter .38s cubic-bezier(.2,.75,.25,1) both;transform-origin:center}
+.grid .card{animation:cardEnter .32s ease both;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.grid .card:hover{transform:translateY(-4px);border-color:#5278a4;box-shadow:0 12px 28px #0003}
+.sequence-card .term-visual{transition:filter .25s ease,transform .25s ease}
+.sequence-card:hover .term-visual{filter:brightness(1.06)}
+button{transition:transform .16s ease,background-color .16s ease,border-color .16s ease}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.4;cursor:not-allowed}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style></head><body><noscript><div class="noscript">برای کارکرد دکمه‌ها، فایل را با Google Chrome یا مرورگر دیگری که JavaScript آن فعال است باز کن؛ پیش‌نمایش داخلی بعضی برنامه‌های مدیریت فایل اجرای کد را غیرفعال می‌کند.</div></noscript><div class="app">
 <aside><div class="logo">AUTONEX<small>Automotive Technical English</small></div>
 <div class="nav">
