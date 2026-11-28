@@ -87,43 +87,50 @@ if(!Array.isArray(learned))learned=[];
 if(!Array.isArray(saved))saved=[];
 // استخراج محافظه‌کارانه‌تر کارت‌ها از جدول‌های کتاب؛ ردیف‌های چندخطی به هم متصل می‌شوند.
 function extractLessonTerms(raw){
- const lines=String(raw||'').split(/\n+/).map(x=>x.trim()).filter(Boolean),out=[];
+ const lines=String(raw||'').split(/\n+/).map(x=>x.trim()).filter(Boolean),out=[],seen=new Set();
+ const incomplete=new Set(['Advanced Driver','Autonomous','Forward Collision','Lane Departure','Emergency Lane','Adaptive Cruise','Traffic Sign','Intelligent Speed','Blind Spot','Airbag Control','Supplemental','Restraint System','Battery Management','Battery Electric','Hybrid Electric','Mild Hybrid Electric','Plug-in Hybrid Electric','Fuel Cell Electric','American Petroleum','European Automobile','Wheel Speed','Vehicle Speed','Engine Coolant Temperature','Coolant Temperature','Intake Air Temperature','Manifold Absolute','Power Window','Extended Electric','Motor Generator','High-voltage','High-definition']);
  const cleanFa=s=>String(s||'').replace(/[←—–()]/g,' ').replace(/[ًٌٍَُِّْٰ]/g,'').replace(/\s+/g,' ').trim();
- const incomplete=new Set(['advanced','autonomous','emergency','forward','lane','adaptive','traffic','driver','battery','airbag','curtain','knee','supplemental','restraint','power','electric','fuel','hybrid','plug-in','high-voltage','motor','wheel','speed','crankshaft','camshaft','intake','air','manifold','absolute','oxygen','heated','upstream','downstream','engine','coolant','temperature','steering','brake','rear','headlamp','automatic','anti','blind','spot','child','presence','occupant','classification','dynamic','design','operational','minimal','risk','take-over','automated','society','automotive','management','control','passenger','forward collision','lane departure','adaptive cruise','battery management','cruise','collision','sign','departure','petroleum','automobile','autonomous']);
- const continuation=new Set(['unit','system','systems','warning','braking','assist','assistance','emergency','collision','departure','recognition','institute','manufacturers','association','control','detection','sensor','vehicle','engine','module','control','charging','converter','battery','electric','fuel','injection','management','pressure','temperature','position','signal','circuit','data','monitoring','recognition','alert','camera','light','motor','pump','valve','actuator','relay','switch','sensing','driver','brake','speed','wheel','airbag','restraint','leveling','steering','column','window','glass','seat','mirror','door','lock','power','supply','flow','rate','pattern','charging','charger','transmission','automobile','engineers','association','institute','petroleum','warning','keeping','request','manoeuvre','domain','task','plug','cell','pack','generator','point','flow','rate','sensor']);
- const parse=line=>{
+ for(const line of lines){
+  if(/^(معنی فارسی|واژه|تلفظ|مخفف|جمله‌سازی|درس\s*\d+)/.test(line)||!/[A-Za-z]{2}/.test(line))continue;
   const ms=[...line.matchAll(/[A-Za-z][A-Za-z0-9]*(?:[-'][A-Za-z0-9]+)*(?:[ /,]+[A-Za-z][A-Za-z0-9]*(?:[-'][A-Za-z0-9]+)*)*/g)];
-  if(!ms.length)return null;
+  if(!ms.length)continue;
   const m=ms[ms.length-1],en=m[0].trim().replace(/\s+/g,' ');
+  if(incomplete.has(en))continue;
   const before=line.slice(0,m.index).trim(),after=line.slice(m.index+m[0].length).trim();
-  const meaning=cleanFa(before.replace(/[A-Z][A-Za-z0-9 /.-]*/g,''));
+  let meaningSource=before;
+  if(!before.includes('←')&&before.includes('—'))meaningSource=before.split('—')[0];
+  const meaning=cleanFa(meaningSource.replace(/[A-Z][A-Za-z0-9 /.-]*/g,''));
+  if(meaning.replace(/[^\u0600-\u06FF]/g,'').length<2)continue;
   const phon=cleanFa(after);
   const am=before.match(/\b([A-Z][A-Z0-9]*(?:\s*\/\s*[A-Z0-9]+)*)\s*←/);
   const abbr=am?am[1].replace(/\s+/g,' '):'—';
-  return {en,meaning,phon,abbr};
- };
- for(const line of lines){
-  if(/^(معنی فارسی|واژه|تلفظ|مخفف|جمله‌سازی|درس\s*\d+)/.test(line)||!/[A-Za-z]{2}/.test(line))continue;
-  const r=parse(line);if(!r)continue;
-  const prev=out[out.length-1],last=prev?prev[0].split(/\s+/).pop().toLowerCase():'';
-  const first=r.en.split(/\s+/)[0].toLowerCase(),oneWord=!/\s/.test(r.en);
-  const continuationRow=prev&&(incomplete.has(last)||continuation.has(first)&&incomplete.has(last));
-  if(continuationRow&&(oneWord||continuation.has(first))){
-   prev[0]=(prev[0]+' '+r.en).replace(/\s+/g,' ').trim();
-   if(r.meaning)prev[1]=cleanFa(prev[1]+' '+r.meaning);
-   if(r.phon)prev[3]=r.phon;
-   if(r.abbr!=='—')prev[2]=r.abbr;
-   continue;
-  }
-  if(!r.meaning||r.meaning.replace(/[^\u0600-\u06FF]/g,'').length<2)continue;
-  if(/^[()\s]+$/.test(r.meaning))continue;
-  const key=r.en.toLowerCase();
-  if(out.some(t=>t[0].toLowerCase()===key))continue;
-  out.push([r.en,r.meaning,r.abbr,r.phon||'برای شنیدن، تلفظ انگلیسی را پخش کن']);
+  const key=en.toLowerCase();
+  if(seen.has(key))continue;seen.add(key);
+  out.push([en,meaning,abbr,phon||'برای شنیدن، تلفظ انگلیسی را پخش کن']);
  }
  return out;
 }
 const supplementalByLesson={
+ 2:[
+  ['Airbag Control Unit','واحد کنترل ایربگ','ACU','ایربگ کنترل یونیت'],
+  ['Supplemental Restraint System','سامانه مهار مکمل ایربگ و کمربند','SRS','ساپلمنتال رسترینت سیستم'],
+  ['Alarm Control Unit','واحد کنترل دزدگیر','ACU','آلارم کنترل یونیت'],
+  ['Power Window','شیشه‌بالابر برقی','—','پاور ویندو'],
+  ['Electric Window','شیشه‌بالابر برقی','—','الکتریک ویندو']
+ ],
+ 3:[
+  ['Advanced Driver Assistance Systems','سامانه‌های پیشرفته کمک‌راننده','ADAS','ادونسد درایور اسیستنس سیستمز'],
+  ['Autonomous Emergency Braking','ترمز اضطراری خودکار','AEB','آتانمس ایمرجنسی بریکینگ'],
+  ['Forward Collision Warning','هشدار برخورد از جلو','FCW','فوروارد کلیژن وارنینگ'],
+  ['Lane Departure Warning','هشدار خروج از خط','LDW','لین دیپارتچر وارنینگ'],
+  ['Adaptive Cruise Control','کروز کنترل تطبیق‌شونده','ACC','ادپتیو کروز کنترل'],
+  ['Traffic Sign Recognition','تشخیص تابلوهای راهنمایی','TSR','ترافیک ساین رکگنیشن'],
+  ['Intelligent Speed Assistance','کمک هوشمند رعایت سرعت مجاز','ISA','اینتلیجنت اسپید اسیستنس'],
+  ['Blind Spot Monitoring','پایش نقطه کور','BSM','بلایند اسپات مانیتورینگ']
+ ],
+ 6:[
+  ['Battery Management System','سامانه مدیریت باتری','BMS','بَتری منیجمنت سیستم']
+ ],
  5:[
   ['Soft-close Door','درب با مکانیزم بسته‌شدن آرام','—','سافت کلوز دور'],
   ['Haptic Feedback','بازخورد لمسی یا لرزشی','—','هپتیک فیدبک'],
