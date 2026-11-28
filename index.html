@@ -41,15 +41,6 @@ button:active:not(:disabled){transform:scale(.97)}
 button:disabled{opacity:.4;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 
-.real-photo{background:#f1f3f6;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px}
-.real-photo img{width:100%;height:155px;object-fit:contain;display:block}
-.photo-caption{font-size:12px;color:#24334a;text-align:center;font-weight:700;margin-top:4px}
-.photo-credit{font-size:10px;color:#536783;text-decoration:underline;margin-top:2px}
-.photo-pending{min-height:170px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;padding:18px;text-align:center;color:#c4d1e5;background:#172a45}
-.photo-pending-mark{font-size:30px}
-.photo-pending small{font-size:11px;color:#9eb0c9}
-.photo-error{background:#172a45}
-.photo-error:after{content:"تصویر فعلاً بارگذاری نشد";color:#d4e1f4;font-size:12px}
 .wiring-diagram{background:#0d1729;border:1px solid var(--line);border-radius:14px;padding:12px;overflow:auto}.wiring-diagram svg{width:100%;min-width:460px;height:auto;display:block}\n</style></head><body><noscript><div class="noscript">برای کارکرد دکمه‌ها، فایل را با Google Chrome یا مرورگر دیگری که JavaScript آن فعال است باز کن؛ پیش‌نمایش داخلی بعضی برنامه‌های مدیریت فایل اجرای کد را غیرفعال می‌کند.</div></noscript><div class="app">
 <aside><div class="logo">AUTONEX<small>Automotive Technical English</small></div>
 <div class="nav">
@@ -130,33 +121,6 @@ function renderLessons(){
   });
 }
 function speak(t){if(!('speechSynthesis'in window)){alert('این مرورگر از تلفظ صوتی پشتیبانی نمی‌کند.');return;}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.82;let vs=speechSynthesis.getVoices();u.voice=vs.find(v=>v.lang.toLowerCase().startsWith('en-us'))||vs.find(v=>v.lang.toLowerCase().startsWith('en'))||null;speechSynthesis.speak(u);}
-const PHOTO={
-  hall:"https://pe-ltd.com/images/hall_effect_cran_4e8a4277c9055.png?crc=278816849",
-  vr:"https://pe-ltd.com/images/vr_sensor_4e8a41ed6aeea.png?crc=203080411",
-  map:"https://pe-ltd.com/images/1_bar_map_sensor_4e892799b64c9.png?crc=3905731129",
-  ect:"https://pe-ltd.com/images/engine_coolant_t_4e8a43df26cd1.png?crc=453203530",
-  iat:"https://pe-ltd.com/images/intake_air_tempe_4e8a43750e48d.png?crc=91410338",
-  tps:"https://pe-ltd.com/images/50060001.png?crc=383110089",
-  o2:"https://pe-ltd.com/images/50070003%20wide%20band%20sensor.png?crc=4036539091",
-  pressure:"https://pe-ltd.com/images/50080001%20pressure%20sensor.png?crc=3930952418",
-  maf:"https://upload.wikimedia.org/wikipedia/commons/a/a5/MAF_sensor_bosch.jpg"
-};
-const PHOTO_SOURCE={
-  pe:"https://pe-ltd.com/phone/sensors.html",
-  commons:"https://commons.wikimedia.org/wiki/File:MAF_sensor_bosch.jpg"
-};
-function getPhoto(t){
-  const n=t[0].toLowerCase();
-  if(n.includes("oxygen")||n.includes("lambda")||n.includes("wideband"))return ["o2","عکس واقعی سنسور اکسیژن","pe"];
-  if(n.includes("map")||n.includes("manifold absolute")||n.includes("absolute manifold"))return ["map","عکس واقعی سنسور MAP","pe"];
-  if(n.includes("coolant temperature")||n.includes("engine coolant"))return ["ect","عکس واقعی سنسور دمای آب","pe"];
-  if(n.includes("intake air temperature"))return ["iat","عکس واقعی سنسور دمای هوای ورودی","pe"];
-  if(n.includes("throttle position"))return ["tps","عکس واقعی سنسور دریچه گاز","pe"];
-  if(n.includes("mass air flow")||n.includes("air flow sensor")||n.includes("air mass flow")||n.includes("hot-film"))return ["maf","عکس واقعی سنسور جریان جرمی هوا","commons"];
-  if(n.includes("pressure")||n.includes("rail"))return ["pressure","عکس واقعی حسگر فشار","pe"];
-  if(n.includes("wheel speed")||n.includes("vehicle speed")||n.includes("crankshaft")||n.includes("camshaft")||n.includes("position sensor")||n.includes("speed sensor"))return ["hall","عکس واقعی حسگر موقعیت/سرعت","pe"];
-  return null;
-}
 function termIllustration(){return '';}
 function termCard(t,i){return `<article class="card">${termIllustration(t,i)}<div class="english">${t[0]}</div>${t[2]!=='—'?`<span class="abbr">${t[2]}</span>`:''}<div class="fa">${t[1]}</div><div class="pron">راهنمای تلفظ: ${t[3]}</div><div class="actions"><button type="button" data-action="term-speak" data-index="${i}">🔊 تلفظ انگلیسی</button><button type="button" class="${learned.includes(i)?'good':''}" data-action="term-learn" data-index="${i}">${learned.includes(i)?'✓ یادگرفته شد':'علامت یادگیری'}</button><button type="button" data-action="term-save" data-index="${i}">${saved.includes(i)?'★ ذخیره‌شده':'☆ ذخیره'}</button></div></article>`;}
 function renderTerms(){
